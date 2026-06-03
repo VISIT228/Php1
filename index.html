@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Динамічний вибір регіонів</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 50px;
+            background-color: #f4f6f9;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        select {
+            width: 300px;
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+        select:disabled {
+            background-color: #e9ecef;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Подання звіту: Вибір регіону</h2>
+    <hr>
+
+    <div class="form-group">
+        <label for="region">1. Область:</label>
+        <select id="region">
+            <option value="">-- Оберіть область --</option>
+            <option value="1">Київська область</option>
+            <option value="2">Львівська область</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label for="district">2. Район:</label>
+        <select id="district" disabled>
+            <option value="">-- Спочатку оберіть область --</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label for="community">3. Територіальна громада (ТГ):</label>
+        <select id="community" disabled>
+            <option value="">-- Спочатку оберіть район --</option>
+        </select>
+    </div>
+
+    <script>
+        $(document).ready(function() {
+
+            // 1. Відловлюємо зміну Області
+            $('#region').change(function() {
+                var regionId = $(this).val();
+                
+                // Очищаємо і блокуємо наступні списки
+                $('#district').html('<option value="">-- Оберіть район --</option>').prop('disabled', true);
+                $('#community').html('<option value="">-- Спочатку оберіть район --</option>').prop('disabled', true);
+
+                if (regionId !== '') {
+                    // Робимо AJAX-запит до нашого api.php для отримання районів
+                    $.ajax({
+                        url: 'api.php',
+                        type: 'GET',
+                        data: { type: 'districts', parent_id: regionId },
+                        dataType: 'json',
+                        success: function(districts) {
+                            if (districts.length > 0) {
+                                // Розблоковуємо список районів
+                                $('#district').prop('disabled', false);
+                                // Перебираємо отриманий масив JSON і додаємо елементи в Select
+                                $.each(districts, function(key, district) {
+                                    $('#district').append('<option value="' + district.id + '">' + district.name + '</option>');
+                                });
+                            }
+                        }
+                    });
+                }
+            });
+
+            // 2. Відловлюємо зміну Району
+            $('#district').change(function() {
+                var districtId = $(this).val();
+                
+                // Очищаємо і блокуємо список ТГ
+                $('#community').html('<option value="">-- Оберіть ТГ --</option>').prop('disabled', true);
+
+                if (districtId !== '') {
+                    // Робимо AJAX-запит до нашого api.php для отримання ТГ
+                    $.ajax({
+                        url: 'api.php',
+                        type: 'GET',
+                        data: { type: 'communities', parent_id: districtId },
+                        dataType: 'json',
+                        success: function(communities) {
+                            if (communities.length > 0) {
+                                // Розблоковуємо список ТГ
+                                $('#community').prop('disabled', false);
+                                // Заповнюємо громадами
+                                $.each(communities, function(key, community) {
+                                    $('#community').append('<option value="' + community.id + '">' + community.name + '</option>');
+                                });
+                            }
+                        }
+                    });
+                }
+            });
+
+        });
+    </script>
+
+</body>
+</html>
